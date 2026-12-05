@@ -163,7 +163,7 @@ Note the precise semantics of sigops debiting differ from leaf version 0xc0:
 ** The sigops debit amount is a static constant (50).
 ** The sigops budget is debited for <b>every</b> sigop executed on a non-empty signature.
 ** The sigops budget is debited and bound-checked <b>before</b> any Schnorr verification is executed.
-* In Tapscript CHECKSIGMUX:
+* In leaf version 0xc2:
 ** The sigops debit amount is computed deterministically during verification.
 ** The sigops budget is debited only for non-empty signatures <b>from pubkeys with defined scheme flags</b>.
 ** The sigops budget is debited and bound-checked <b>after</b> the verification algorithm is executed (so that the cost can be dynamic), but <b>before</b> pushing any results to the stack.
