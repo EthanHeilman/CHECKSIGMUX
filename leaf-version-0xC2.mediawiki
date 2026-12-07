@@ -18,13 +18,13 @@
 
 ===Abstract===
 
-This BIP defines Tapscript CHECKSIG Multiplexer (CHECKSIGMUX) with leaf version 0xc2, a dialect of Tapscript that enables scripts to verify signatures from an extensible collection of digital signature schemes by redefining Tapscript's signature verification opcodes (sigops). Public keys are prefixed in scripts with a one-byte scheme flag that identifies the signature scheme and the verification algorithm to use for signature operations involving that key. Signature verification against a public key prefixed by a reserved flag byte succeeds unconditionally, providing an upgrade path for other digital signature schemes in the future. Requirements are specified for future BIPs defining new candidate schemes. Importantly, Tapscript CHECKSIGMUX also modifies resource limits relative to Tapscript leaf version 0xc0, such as the maximum stack element size and the sigops budget accounting mechanism. A discussion of relevant trade-offs and justifications for these design choices is provided.
+This BIP defines Tapscript CHECKSIG Multiplexer (CHECKSIGMUX) with leaf version 0xc2, a dialect of Tapscript that enables scripts to verify signatures from an extensible collection of digital signature schemes by redefining Tapscript's signature verification opcodes (sigops). Public keys are prefixed in scripts with a one-byte scheme flag that identifies the signature scheme and the verification algorithm to use for signature operations involving that key. Signature verification against a public key prefixed by a reserved flag byte succeeds unconditionally, providing an upgrade path for other digital signature schemes in the future. Requirements are specified for future BIPs defining new candidate schemes. Importantly, leaf version 0xc2 also modifies resource limits relative to leaf version 0xc0, such as the maximum stack element size and the sigops budget accounting mechanism. A discussion of relevant trade-offs and justifications for these design choices is provided.
 
 ==Motivation==
 
 Bitcoin's digital signatures currently rely on the computational hardness of the elliptic curve discrete logarithm problem (ECDLP) in the group of points on the secp256k1 elliptic curve. Threats to the hardness of this assumption would necessitate adding new signature schemes, but today this is a very hard problem.
 
-Bitcoin signature verification is currently bound to digital signature schemes that depend on ECDLP remaining a hard problem. For example, Taproot ([https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki BIP341]) key-path spends and script-path spends using Tapscript leaf version 0xc0 rules ([https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki BIP 342]), verify all signatures using the Schnorr signature verification algorithm ([https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki BIP 340]). Legacy and SegWit v0 Bitcoin signature verifications are bound to ECDSA on secp256k1. This coupling has meant that introducing new digital signature schemes to Bitcoin has required a combination of new output types, new SegWit versions, and/or ad-hoc opcode redefinition. A more flexible architecture that decouples verification from any single scheme would make it easier to adopt new primitives in the future — whether for post-quantum security, efficiency, or other desirable properties — without proliferating special‑purpose script versions.
+Bitcoin signature verification is currently bound to digital signature schemes that depend on ECDLP remaining a hard problem. For example, Taproot ([https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki BIP341]) key-path spends and script-path spends using leaf version 0xc0 rules ([https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki BIP 342]), verify all signatures using the Schnorr signature verification algorithm ([https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki BIP 340]). Legacy and SegWit v0 Bitcoin signature verifications are bound to ECDSA on secp256k1. This coupling has meant that introducing new digital signature schemes to Bitcoin has required a combination of new output types, new SegWit versions, and/or ad-hoc opcode redefinition. A more flexible architecture that decouples verification from any single scheme would make it easier to adopt new primitives in the future — whether for post-quantum security, efficiency, or other desirable properties — without proliferating special‑purpose script versions.
 
 Leaf version 0xc2 decouples the operation of signature verification from any particular digital signature scheme. Scripts commit to public keys that declare their scheme via a flag byte. The script interpreter uses this flag byte to determine the correct signature verification algorithm to apply to a given signature. The digital signature scheme for each flag byte is defined in a separate BIP, allowing the signature ecosystem to evolve without requiring changes to script system semantics.
 
@@ -34,13 +34,13 @@ With CHECKSIGMUX a user may commit an output to multiple keys, each potentially 
 
 ===Overview===
 
-This BIP defines a new Tapscript leaf version 0xc2, in which all sigops -- signature verification opcodes like <code>OP_CHECKSIG</code>, <code>OP_CHECKSIGADD</code>, and <code>OP_CHECKSIGVERIFY</code> -- are redefined to support multiple digital signature schemes in the same script. The signature verification algorithm to use is determined by the single-byte scheme flag prepended to the public key. The script interpreter reads this byte during each signature operation and then performs the indicated signature verification algorithm on the given public key and a provided signature.
+This BIP defines a new leaf version 0xc2, in which all sigops -- signature verification opcodes like <code>OP_CHECKSIG</code>, <code>OP_CHECKSIGADD</code>, and <code>OP_CHECKSIGVERIFY</code> -- are redefined to support multiple digital signature schemes in the same script. The signature verification algorithm to use is determined by the single-byte scheme flag prepended to the public key. The script interpreter reads this byte during each signature operation and then performs the indicated signature verification algorithm on the given public key and a provided signature.
 
 Under Taproot (BIPs 341/342), script-path spends with unknown leaf versions succeed unconditionally, as BIP 342 rules apply only to tapscripts with leaf version 0xc0. Enforcing the rules for leaf version 0xc2 under P2TR is therefore a soft fork requiring its own deployment. Future Tapscript-supporting output types (e.g., P2TRv2, P2MR) inherit this auto-success behavior and may enforce leaf version 0xc2 from inception or activate it later.
 
-Script validation under Tapscript leaf version 0xc2 follows the rules for Tapscript leaf version 0xc0 as specified in [[bip-0342.mediawiki|BIP 342]], except for the following modifications:
+Script validation under leaf version 0xc2 follows the rules for leaf version 0xc0 as specified in [[bip-0342.mediawiki|BIP 342]], except for the following modifications:
 
-# '''Applicability.''' These modified script validation rules apply to tapscript leaf version 0xc2 on any SegWit output supporting Tapscript including P2TR. For script validations using these modified rules, replace all references to leaf version 0xc0 in [[bip-0342.mediawiki|BIP 342]] with leaf version 0xc2. If the output type is not P2TR, references to [[bip-0341.mediawiki|BIP 341]] with the corresponding specification BIP for the enclosing output type. The enclosing output type spec must supply the script and initial stack for execution.
+# '''Applicability.''' These modified script validation rules apply to leaf version 0xc2 on any SegWit output supporting Tapscript including P2TR. For script validations using these modified rules, replace all references to leaf version 0xc0 in [[bip-0342.mediawiki|BIP 342]] with leaf version 0xc2. If the output type is not P2TR, references to [[bip-0341.mediawiki|BIP 341]] with the corresponding specification BIP for the enclosing output type. The enclosing output type spec must supply the script and initial stack for execution.
 # '''Signature opcode semantics.''' The rules in BIP 342's "Rules for signature opcodes" and "Signature validation" sections are replaced in their entirety by the rules in the "Signature Verification / Sigop Modifications" section of this BIP.
 # '''Resource limits.''' The maximum stack element size is raised from 520 bytes to 6000 bytes, and the sigops budget accounting mechanism is modified. These changes are specified in the "Resource Limits" section. All other resource limits of BIP 342, such as the 1000 item stack size limit, are unchanged.
 
@@ -48,7 +48,7 @@ All other rules of BIP 342 — including the decoding of tapscripts, the <code>O
 
 ===Public Key Format===
 
-A well-formed public key in Tapscript leaf version 0xc2 is a non-empty byte string interpreted as:
+A well-formed public key in leaf version 0xc2 is a non-empty byte string interpreted as:
 
 <pre>
 flag || pubkey_data
@@ -58,7 +58,7 @@ where <code>flag</code> is the first byte and <code>pubkey_data</code> is the re
 
 ===Signature Verification / Sigop Modifications===
 
-"Sigops" are the signature verification opcodes used to verify signatures in Bitcoin script. These opcodes, <code>OP_CHECKSIG</code>, <code>OP_CHECKSIGVERIFY</code>, and <code>OP_CHECKSIGADD</code> are redefined in Tapscript leaf version 0xc2 as follows.
+"Sigops" are the signature verification opcodes used to verify signatures in Bitcoin script. These opcodes, <code>OP_CHECKSIG</code>, <code>OP_CHECKSIGVERIFY</code>, and <code>OP_CHECKSIGADD</code> are redefined in leaf version 0xc2 as follows.
 
 In the procedures below, "fail" means script execution MUST fail and terminate immediately, rendering the spend invalid. The term "continue" means the current signature operation is complete, and script execution proceeds with the next opcode.
 
@@ -123,11 +123,11 @@ The below table may be updated as new signature scheme flags are defined.
 
 ===Signature Message===
 
-As in Tapscript leaf version 0xc0, a common signature message and tapscript message extension are computed as specified in BIP 341<ref>https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#common-signature-message</ref> and BIP 342<ref>https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki#user-content-Common_Signature_Message_Extension</ref>.
+As in leaf version 0xc0, a common signature message and tapscript message extension are computed as specified in BIP 341<ref>https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#common-signature-message</ref> and BIP 342<ref>https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki#user-content-Common_Signature_Message_Extension</ref>.
 
-Within Tapscript CHECKSIGMUX, the ''key_version'' field of the Tapscript message extension is set to the scheme flag byte of the public key being verified against.
+Within leaf version 0xc2, the ''key_version'' field of the Tapscript message extension is set to the scheme flag byte of the public key being verified against.
 
-Additional domain separation between Tapscript leaf versions 0xc0 and 0xc2 is not required: The leaf version is committed to by the tapleaf hash, both in the output Merkle commitment and in the ''tapleaf_hash'' field of the common signature message extension. Signatures produced for a 0xc2 leaf therefore cannot be replayed against a 0xc0 leaf of the same script tree, or vice versa, and both leaf versions may safely coexist in the same script tree.
+Additional domain separation between leaf versions 0xc0 and 0xc2 is not required: The leaf version is committed to by the tapleaf hash, both in the output Merkle commitment and in the ''tapleaf_hash'' field of the common signature message extension. Signatures produced for a 0xc2 leaf therefore cannot be replayed against a 0xc0 leaf of the same script tree, or vice versa, and both leaf versions may safely coexist in the same script tree.
 
 ===Digital Signature Scheme BIP Requirements===
 
@@ -153,7 +153,7 @@ This limit applies both to elements on the initial stack and to push opcodes wit
 
 In leaf version 0xc0, the per-input sigops budget is 50 plus the total serialized size of the input's witness in bytes (including the CompactSize prefix). Each signature opcode executed on a non-empty signature decrements this budget by 50; sigops with an empty signature are free. If the cost of a sigop brings the sigops budget below zero, then the script fails immediately.
 
-Leaf version 0xc2 retains the initial sigops budget of 0xc0, that is 50 plus the serialized size in bytes of the witness. However, version 0xc2 requires signature scheme BIPs to supply a strictly-positive integer cost that is applied to the sigops budget after signature verifications on keys corresponding to that scheme, and defers to these BIPs to justify their chosen cost.
+Leaf version 0xc2 retains the initial sigops budget of 0xc0, that is 50 plus the serialized size in bytes of the witness. However, leaf version 0xc2 requires signature scheme BIPs to supply a strictly-positive integer cost that is applied to the sigops budget after signature verifications on keys corresponding to that scheme, and defers to these BIPs to justify their chosen cost.
 
 This design allows new signature schemes to be added cleanly as future soft forks. If a new scheme is defined by upgraded nodes, the sigops cost they see is always greater than the sigops cost as seen by a legacy node which is unaware of the new scheme.
 
@@ -163,12 +163,12 @@ Note the precise semantics of sigops debiting differ from leaf version 0xc0:
 ** The sigops debit amount is a static constant (50).
 ** The sigops budget is debited for <b>every</b> sigop executed on a non-empty signature.
 ** The sigops budget is debited and bound-checked <b>before</b> any Schnorr verification is executed.
-* In Tapscript CHECKSIGMUX:
+* In leaf version 0xc2:
 ** The sigops debit amount is computed deterministically during verification.
 ** The sigops budget is debited only for non-empty signatures <b>from pubkeys with defined scheme flags</b>.
 ** The sigops budget is debited and bound-checked <b>after</b> the verification algorithm is executed (so that the cost can be dynamic), but <b>before</b> pushing any results to the stack.
 
-One result of the budget check occurring <i>after</i> verification is that CHECKSIGMUX allows at most <code>50 + len(witness) + S</code> sigops cost per input, where <code>S</code> is the max sigops cost of <b>any</b> defined verification algorithm. Sigops budget failures still take precedence over signature verification failures as in version 0xc0.
+One result of the budget check occurring <i>after</i> verification is that CHECKSIGMUX allows at most <code>50 + len(witness) + S</code> sigops cost per input, where <code>S</code> is the max sigops cost of <b>any</b> defined verification algorithm. Sigops budget failures still take precedence over signature verification failures as in leaf version 0xc0.
 
 ==Design Rationale==
 
@@ -239,7 +239,7 @@ Alternatively, and perhaps more attractively, we could explicitly provide sigop 
 
 ===Reserved Flags and Forward Compatibility===
 
-Reserved scheme flags cause signature verification to succeed unconditionally. This follows the precedent of unknown public key types in BIP 342, where signature checks against public keys that are not 32 bytes succeed unconditionally so that new public key types can be introduced via soft fork. As with BIP 342, this success applies only to the individual signature check: script execution continues, all other conditions in the script remain enforced, empty signatures still yield the same result as they would for a defined scheme (false for <code>OP_CHECKSIG</code>, script failure for <code>OP_CHECKSIGVERIFY</code>, and no counter increment for <code>OP_CHECKSIGADD</code>). In Tapscript leaf version 0xc2 the sigops budget is <b>not</b> charged for non-empty signatures with reserved flag bytes.
+Reserved scheme flags cause signature verification to succeed unconditionally. This follows the precedent of unknown public key types in BIP 342, where signature checks against public keys that are not 32 bytes succeed unconditionally so that new public key types can be introduced via soft fork. As with BIP 342, this success applies only to the individual signature check: script execution continues, all other conditions in the script remain enforced, empty signatures still yield the same result as they would for a defined scheme (false for <code>OP_CHECKSIG</code>, script failure for <code>OP_CHECKSIGVERIFY</code>, and no counter increment for <code>OP_CHECKSIGADD</code>). In leaf version 0xc2 the sigops budget is <b>not</b> charged for non-empty signatures with reserved flag bytes.
 
 Reserved scheme bytes are strictly for future use and have provisional semantics. Their current behavior, including auto-success and sigops costs, must not be relied upon; a future BIP may redefine it. In particular, there is no cost applied to the sigops budget when verifying against a key with a reserved flag byte, but once defined, those verifications would then be subject to a non-zero cost. Scripts relying upon reserved scheme bytes could become invalid or behave differently after such an upgrade.
 
@@ -257,9 +257,9 @@ Each digital signature scheme carries its own security assumptions and potential
 
 ==Backward Compatibility==
 
-This BIP defines a new Tapscript leaf version that adds new semantics for signature verification and modifies verifier resource constraints. Script semantics for other versions of Tapscript are unaffected. This BIP does not add any output types or modify address encodings. This BIP only affects scripts using leaf version 0xc2 in Tapscript-supporting output types.
+This BIP defines a new leaf version that adds new semantics for signature verification and modifies verifier resource constraints. Script semantics for other leaf versions are unaffected. This BIP does not add any output types or modify address encodings. This BIP only affects scripts using leaf version 0xc2 in Tapscript-supporting output types.
 
-Upgraded nodes enforce the rules of this BIP. Non-upgraded nodes treat leaf version 0xc2 as an unknown Tapscript leaf version and, per BIP 341, accept such spends without evaluating the script. The deployment is therefore a soft fork. Non-upgraded nodes will still follow the heaviest, most-worked chain even though they do not validate 0xc2 spending conditions and gain no security from them.
+Upgraded nodes enforce the rules of this BIP. Non-upgraded nodes treat leaf version 0xc2 as an unknown leaf version and, per BIP 341, accept such spends without evaluating the script. The deployment is therefore a soft fork. Non-upgraded nodes will still follow the heaviest, most-worked chain even though they do not validate 0xc2 spending conditions and gain no security from them.
 
 ==Reference Implementation==
 
@@ -272,6 +272,8 @@ Upgraded nodes enforce the rules of this BIP. Non-upgraded nodes treat leaf vers
 ==Acknowledgments==
 
 Special thanks to Armin Sabouri, deadmanoz, José Airosa, and Mike Casey who reviewed the draft BIP and offered many useful suggestions.
+
+Thanks to PortlandHODL, for sharing the idea to select signature algorithms on a flag byte prefixing the public key.
 
 ==Footnotes==
 
