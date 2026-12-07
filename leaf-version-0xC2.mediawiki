@@ -273,6 +273,8 @@ Upgraded nodes enforce the rules of this BIP. Non-upgraded nodes treat leaf vers
 
 Special thanks to Armin Sabouri, deadmanoz, José Airosa, and Mike Casey who reviewed the draft BIP and offered many useful suggestions.
 
+Thanks to PortlandHODL, for sharing the idea to select signature algorithms on a flag byte prefixing the public key.
+
 ==Footnotes==
 
 <references/>
